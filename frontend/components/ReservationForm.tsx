@@ -127,8 +127,9 @@ export default function ReservationForm({
             className="mb-4 w-full rounded-lg border px-4 py-2"
           >
             <option value="">受付担当者を選択</option>
+            <option value="みさと">みさと</option>
             <option value="まゆみ">まゆみ</option>
-            <option value="あずき">あずき</option>
+            <option value="あづき">あづき</option>
             <option value="はるか">はるか</option>
             <option value="さくら">さくら</option>
             <option value="りゅうのすけ">りゅうのすけ</option>

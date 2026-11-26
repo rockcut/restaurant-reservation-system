@@ -23,7 +23,9 @@ create table public.reservations (
   plate_message text,
   phone text,
   note text,
-  reservation_date date
+  reservation_date date,
+  received_by text,
+  created_at timestamp with time zone not null default now()
 );
 
 

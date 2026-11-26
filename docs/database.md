@@ -61,6 +61,8 @@ reservation_seats
 | plate_message | text / null | プレートメッセージ |
 | phone | text / null | 電話番号 |
 | note | text / null | 備考 |
+| received_by | text / null | 受付担当者（新規予約時に選択） |
+| created_at | timestamptz | 受付日時（登録時に自動記録） |
 
 ---
 
@@ -103,6 +105,17 @@ reservation_id | seat
 を実際の席割り当てとして使用する。
 
 席交換後などに `reservations.seat` と実際の席が一致しない場合があるため、アプリケーションでは `reservation_seats` を優先する。
+
+---
+
+## 受付情報について
+
+予約ごとに、最初に受け付けたスタッフと受付日時を記録する。
+
+- `received_by` は新規予約時に受付担当者として選択した名前を保存する
+- `created_at` は登録時にデータベースが自動で記録する
+- 予約変更時はどちらも更新しない
+- 機能追加前の既存予約は `received_by` が `null` のままとし、画面では「未設定」と表示する（推測で設定しない）
 
 ---
 

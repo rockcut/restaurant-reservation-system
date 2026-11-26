@@ -1160,7 +1160,6 @@ if (reservation) {
         isSwapMode={false}
         swapSeatA={null}
         swapSeatB={null}
-        showCounter={false}
       />
 
     {/* ==========================

@@ -54,6 +54,10 @@ export default function SeatLayout({
     );
   };
 
+  // 画面に表示する席番号（カウンター席は C1〜C3）
+  const getSeatDisplayLabel = (seat: number) =>
+    seat >= 101 ? `C${seat - 100}` : `${seat}`;
+
   const getCombinedSeatLabel = (
     reservation: Reservation
   ) => {
@@ -62,6 +66,7 @@ export default function SeatLayout({
     return reservation.seats
       .slice()
       .sort((a, b) => a - b)
+      .map(getSeatDisplayLabel)
       .join(" + ");
   };
 
@@ -142,10 +147,13 @@ export default function SeatLayout({
   // displaySeats:
   // 画面上でこのブロックに表示する席
   // （4席・5席予約は1つの予約を2つのブロックに分けて表示する）
+  // roundedClass:
+  // ブロックの角の形（カウンター席は丸みのある横長ブロック）
   const renderCombinedReservation = (
     reservation: Reservation,
     widthClass: string,
-    displaySeats?: number[]
+    displaySeats?: number[],
+    roundedClass = "rounded-lg"
   ) => {
     const reservationSeats = (
       reservation.seats ?? []
@@ -176,7 +184,7 @@ export default function SeatLayout({
       return (
         <div
           key={blockKey}
-          className={`flex h-24 ${widthClass} overflow-hidden rounded-lg`}
+          className={`flex h-24 ${widthClass} overflow-hidden ${roundedClass}`}
         >
           {combinedSeats.map(
             (seat, index) => {
@@ -201,7 +209,7 @@ export default function SeatLayout({
                   }`}
                 >
                   <div className="text-lg font-bold">
-                    {seat}
+                    {getSeatDisplayLabel(seat)}
                   </div>
 
                   <div className="text-xs">
@@ -238,7 +246,7 @@ export default function SeatLayout({
           }
         }}
 
-        className={`flex h-24 ${widthClass} cursor-pointer flex-col items-center justify-center rounded-lg text-white ${
+        className={`flex h-24 ${widthClass} cursor-pointer flex-col items-center justify-center ${roundedClass} text-white ${
           isSelected
             ? "bg-blue-500"
             : "bg-orange-500"
@@ -249,7 +257,9 @@ export default function SeatLayout({
         }`}
       >
         <div className="text-lg font-bold">
-          {combinedSeats.join(" + ")}
+          {combinedSeats
+            .map(getSeatDisplayLabel)
+            .join(" + ")}
         </div>
 
         {isSplitReservation && (
@@ -295,6 +305,50 @@ export default function SeatLayout({
   const combined12356 = findCombinedReservation([
     1, 2, 3, 5, 6,
   ]);
+
+  // カウンター席の連結予約
+  const combinedCounter12 = findCombinedReservation([
+    101, 102,
+  ]);
+  const combinedCounter23 = findCombinedReservation([
+    102, 103,
+  ]);
+  const combinedCounter123 = findCombinedReservation([
+    101, 102, 103,
+  ]);
+
+  const renderCounterSeat = (seat: number) => {
+    const reservation =
+      findReservationForSeat(seat);
+
+    const selected = isSwapMode
+      ? isSwapSelected(seat)
+      : selectedSeats.includes(seat);
+
+    return (
+      <div
+        key={seat}
+        onClick={() => onSelectSeat(seat)}
+        className={`flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-full text-white ${
+          selected
+            ? "bg-blue-500"
+            : reservation
+              ? "bg-orange-500"
+              : "bg-green-500"
+        }`}
+      >
+        <div className="text-sm font-bold">
+          {getSeatDisplayLabel(seat)}
+        </div>
+
+        {reservation && (
+          <div className="text-xs">
+            {reservation.name}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   // テーブル席がすべて埋まっていれば満席
   // （カウンター席は判定に含めない）
@@ -422,51 +476,54 @@ export default function SeatLayout({
             カウンター
           </h2>
 
-          <div className="mb-10 flex gap-4">
-            {counterSeats.map(
-              (seat, index) => {
-                const reservation =
-                  findReservationForSeat(
-                    seat
-                  );
-
-                const selected =
-                  isSwapMode
-                    ? isSwapSelected(
-                        seat
-                      )
-                    : selectedSeat ===
-                      seat;
-
-                return (
-                  <div
-                    key={seat}
-                    onClick={() =>
-                      onSelectSeat(seat)
-                    }
-                    className={`flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-full text-white ${
-                      selected
-                        ? "bg-blue-500"
-                        : reservation
-                          ? "bg-orange-500"
-                          : "bg-green-500"
-                    }`}
-                  >
-                    <div className="text-sm font-bold">
-                      C{index + 1}
-                    </div>
-
-                    {reservation && (
-                      <div className="text-xs">
-                        {
-                          reservation.name
-                        }
-                      </div>
-                    )}
-                  </div>
+          <div className="mb-10 flex items-center gap-4">
+            {(() => {
+              // 3席連結：C1 + C2 + C3
+              if (combinedCounter123) {
+                return renderCombinedReservation(
+                  combinedCounter123,
+                  "w-56",
+                  undefined,
+                  "rounded-full"
                 );
               }
-            )}
+
+              // 2席連結：C1 + C2
+              if (combinedCounter12) {
+                return (
+                  <>
+                    {renderCombinedReservation(
+                      combinedCounter12,
+                      "w-36",
+                      undefined,
+                      "rounded-full"
+                    )}
+
+                    {renderCounterSeat(103)}
+                  </>
+                );
+              }
+
+              // 2席連結：C2 + C3
+              if (combinedCounter23) {
+                return (
+                  <>
+                    {renderCounterSeat(101)}
+
+                    {renderCombinedReservation(
+                      combinedCounter23,
+                      "w-36",
+                      undefined,
+                      "rounded-full"
+                    )}
+                  </>
+                );
+              }
+
+              return counterSeats.map((seat) =>
+                renderCounterSeat(seat)
+              );
+            })()}
           </div>
         </>
       )}

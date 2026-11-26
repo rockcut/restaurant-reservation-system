@@ -623,24 +623,19 @@ if (reservation) {
     // ここから空席の選択
     // ==========================
 
-    // カウンター席
-    if (seat >= 101) {
-      if (selectedSeats.includes(seat)) {
-        setSelectedSeat(null);
-        setSelectedSeats([]);
-        setShowForm(false);
-        setEditingReservation(null);
-        return;
-      }
-
-      setSelectedSeat(seat);
-      setSelectedSeats([seat]);
-      return;
-    }
+    // カウンター席もテーブル席と同じく続けて選択できる
+    // （C1 + C2、C2 + C3、C1 + C2 + C3 の連結予約）
+    const isCounterSeat = seat >= 101;
 
     setSelectedSeats((prev) => {
-      // カウンター席を選択中にテーブル席を押した場合
-      if (prev.some((selectedSeat) => selectedSeat >= 101)) {
+      // カウンター席を選択中にテーブル席を押した場合、
+      // またはテーブル席を選択中にカウンター席を押した場合
+      if (
+        prev.some(
+          (selectedSeat) =>
+            (selectedSeat >= 101) !== isCounterSeat
+        )
+      ) {
         setSelectedSeat(seat);
         return [seat];
       }

@@ -31,10 +31,23 @@ export const TABLE_SEAT_COMBINATIONS: number[][] = [
   [1, 2, 3, 5, 6],
 ];
 
+// カウンター席で予約可能な組み合わせ
+// （隣どうしのみ連結できる。C1 + C3 は不可）
+export const COUNTER_SEAT_COMBINATIONS: number[][] = [
+  ...COUNTER_SEATS.map((seat) => [seat]),
+
+  // 2席連結
+  [101, 102],
+  [102, 103],
+
+  // 3席連結
+  [101, 102, 103],
+];
+
 // 予約可能なすべての組み合わせ
 export const ALLOWED_SEAT_COMBINATIONS: number[][] = [
   ...TABLE_SEAT_COMBINATIONS,
-  ...COUNTER_SEATS.map((seat) => [seat]),
+  ...COUNTER_SEAT_COMBINATIONS,
 ];
 
 const sortSeats = (seats: number[]) =>

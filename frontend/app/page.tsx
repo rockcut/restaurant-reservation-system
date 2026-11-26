@@ -7,6 +7,10 @@ import DateNavigator from "@/components/DateNavigator";
 import ReservationForm from "@/components/ReservationForm";
 import SeatLayout from "@/components/SeatLayout";
 import ReservationDetails from "@/components/ReservationDetails";
+import {
+  isPartialSeatCombination,
+  isValidSeatCombination,
+} from "@/lib/seatCombinations";
 
 type Reservation = {
   id: number;
@@ -292,37 +296,6 @@ export default function Home() {
     return `${seat}番席`;
   };
 
-  // ==========================
-  // 席構成チェック
-  // ==========================
-
-  const isValidSeatCombination = (seats: number[]) => {
-    const sortedSeats = [...seats].sort((a, b) => a - b);
-
-    const allowedCombinations = [
-      [1],
-      [2],
-      [3],
-      [5],
-      [6],
-      [1, 2],
-      [2, 3],
-      [1, 2, 3],
-      [5, 6],
-      [101],
-      [102],
-      [103],
-    ];
-
-    return allowedCombinations.some(
-      (combination) =>
-        combination.length === sortedSeats.length &&
-        combination.every(
-          (value, index) => value === sortedSeats[index]
-        )
-    );
-  };
-
   const findReservationBySeat = (seat: number) => {
     return reservations.find((reservation) => {
       const reservationSeats =
@@ -446,8 +419,9 @@ export default function Home() {
         return prev;
       }
 
-      // 既存の席組み合わせルールを使用
-      if (!isValidSeatCombination(nextSeats)) {
+      // 選択途中は、予約可能な組み合わせの一部であればOK
+      // （4席・5席予約は複数回に分けて選択するため）
+      if (!isPartialSeatCombination(nextSeats)) {
         return prev;
       }
 
@@ -693,26 +667,10 @@ if (reservation) {
         (a, b) => a - b
       );
 
-      const allowedCombinations = [
-        [1],
-        [2],
-        [3],
-        [5],
-        [6],
-        [1, 2],
-        [2, 3],
-        [1, 2, 3],
-        [5, 6],
-      ];
-
-      const isAllowed = allowedCombinations.some(
-        (combination) =>
-          combination.length === nextSeats.length &&
-          combination.every(
-            (value, index) =>
-              value === nextSeats[index]
-          )
-      );
+      // 選択途中は、予約可能な組み合わせの一部であればOK
+      // 例：4席予約（2・3・5・6番）を 2 → 3 → 5 → 6 の順に選ぶ途中
+      const isAllowed =
+        isPartialSeatCombination(nextSeats);
 
       if (!isAllowed) {
         alert(
@@ -913,18 +871,18 @@ if (reservation) {
       return;
     }
 
-    // 現在の各席の所属予約を取得
-    const assignments =
-      new Map<number, Reservation | undefined>();
+    // 1↔5、2↔6 のように
+    // 左右対応で席番号を入れ替える対応表
+    // （4席・5席予約のように1つの予約が両ブロックに
+    //   またがる場合も正しく計算できるよう、席単位で変換する）
+    const seatMapping = new Map<number, number>();
 
-    [...swapBlockA, ...swapBlockB].forEach((seat) => {
-      assignments.set(
-        seat,
-        findReservationBySeat(seat)
-      );
-    });
+    for (let i = 0; i < 2; i++) {
+      seatMapping.set(swapBlockA[i], swapBlockB[i]);
+      seatMapping.set(swapBlockB[i], swapBlockA[i]);
+    }
 
-    // まず現在の全予約の席構成をコピー
+    // 交換後の全予約の席構成を仮計算
     const nextReservationSeats =
       new Map<number, number[]>();
 
@@ -938,51 +896,10 @@ if (reservation) {
       nextReservationSeats.set(
         reservation.id,
         currentSeats
+          .map((seat) => seatMapping.get(seat) ?? seat)
+          .sort((a, b) => a - b)
       );
     });
-
-    // 1↔5、2↔6 のように
-    // 左右対応で仮交換
-    for (let i = 0; i < 2; i++) {
-      const seatA = swapBlockA[i];
-      const seatB = swapBlockB[i];
-
-      const reservationA =
-        assignments.get(seatA);
-
-      const reservationB =
-        assignments.get(seatB);
-
-      if (reservationA) {
-        const current =
-          nextReservationSeats.get(
-            reservationA.id
-          ) ?? [];
-
-        nextReservationSeats.set(
-          reservationA.id,
-          current
-            .filter((seat) => seat !== seatA)
-            .concat(seatB)
-            .sort((a, b) => a - b)
-        );
-      }
-
-      if (reservationB) {
-        const current =
-          nextReservationSeats.get(
-            reservationB.id
-          ) ?? [];
-
-        nextReservationSeats.set(
-          reservationB.id,
-          current
-            .filter((seat) => seat !== seatB)
-            .concat(seatA)
-            .sort((a, b) => a - b)
-        );
-      }
-    }
 
     // 交換後の全予約が
     // 有効な席構成か確認
@@ -1871,6 +1788,19 @@ if (reservation) {
               // ==========================
               // 新規予約
               // ==========================
+
+              // 選択途中の組み合わせ（例：2・5番のみ）は登録できない
+              if (
+                !isValidSeatCombination(
+                  selectedSeats
+                )
+              ) {
+                alert(
+                  "この席の組み合わせでは予約できません。連結できる席をすべて選択してください"
+                );
+
+                return;
+              }
 
               const conflictingReservation =
                 reservations.find(

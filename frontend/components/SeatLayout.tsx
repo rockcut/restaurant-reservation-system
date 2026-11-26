@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  COUNTER_SEATS,
+  hasSameSeats as hasSameSeatList,
+  isTableFullyBooked,
+} from "@/lib/seatCombinations";
+
 type Reservation = {
   id: number;
   seat: number;
@@ -37,7 +43,7 @@ export default function SeatLayout({
   swapSeatB,
   showCounter = true,
 }: SeatLayoutProps) {
-  const counterSeats = [101, 102, 103];
+  const counterSeats = COUNTER_SEATS;
 
   const isCombinedReservation = (
     reservation: Reservation
@@ -62,26 +68,7 @@ export default function SeatLayout({
   const hasSameSeats = (
     reservation: Reservation,
     targetSeats: number[]
-  ) => {
-    if (!reservation.seats) return false;
-
-    const reservationSeats = [
-      ...reservation.seats,
-    ].sort((a, b) => a - b);
-
-    const sortedTargetSeats = [
-      ...targetSeats,
-    ].sort((a, b) => a - b);
-
-    return (
-      reservationSeats.length ===
-        sortedTargetSeats.length &&
-      reservationSeats.every(
-        (seat, index) =>
-          seat === sortedTargetSeats[index]
-      )
-    );
-  };
+  ) => hasSameSeatList(reservation.seats, targetSeats);
 
   const findReservationForSeat = (
     seat: number
@@ -152,16 +139,33 @@ export default function SeatLayout({
     );
   };
 
+  // displaySeats:
+  // 画面上でこのブロックに表示する席
+  // （4席・5席予約は1つの予約を2つのブロックに分けて表示する）
   const renderCombinedReservation = (
     reservation: Reservation,
-    widthClass: string
+    widthClass: string,
+    displaySeats?: number[]
   ) => {
-    const combinedSeats = (
+    const reservationSeats = (
       reservation.seats ?? []
     )
       .slice()
       .sort((a, b) => a - b);
-      
+
+    const combinedSeats = (
+      displaySeats ?? reservationSeats
+    )
+      .slice()
+      .sort((a, b) => a - b);
+
+    // 1つの予約が複数ブロックに分かれて表示されているか
+    const isSplitReservation =
+      combinedSeats.length !==
+      reservationSeats.length;
+
+    const blockKey = `${reservation.id}-${combinedSeats.join("-")}`;
+
     const isPlateReservation =
       reservation.plate === "希望する";
       
@@ -171,7 +175,7 @@ export default function SeatLayout({
     if (isSwapMode) {
       return (
         <div
-          key={reservation.id}
+          key={blockKey}
           className={`flex h-24 ${widthClass} overflow-hidden rounded-lg`}
         >
           {combinedSeats.map(
@@ -215,15 +219,17 @@ export default function SeatLayout({
     // 通常モード
     // ==========================
 
+    // 4席・5席予約は、どちらのブロックを押しても
+    // 予約全体を選択中として表示する
     const isSelected =
       selectedSeat !== null &&
-      combinedSeats.includes(
+      reservationSeats.includes(
         selectedSeat
       );
 
     return (
       <div
-        key={reservation.id}
+        key={blockKey}
         onClick={() => {
           if (combinedSeats.length > 0) {
             onSelectSeat(
@@ -243,10 +249,16 @@ export default function SeatLayout({
         }`}
       >
         <div className="text-lg font-bold">
-          {getCombinedSeatLabel(
-            reservation
-          )}
+          {combinedSeats.join(" + ")}
         </div>
+
+        {isSplitReservation && (
+          <div className="text-xs">
+            （{getCombinedSeatLabel(
+              reservation
+            )}で1予約）
+          </div>
+        )}
 
         <div className="text-sm font-semibold">
           {reservation.name}
@@ -260,51 +272,74 @@ export default function SeatLayout({
     );
   };
 
+  const findCombinedReservation = (
+    targetSeats: number[]
+  ) =>
+    reservations.find(
+      (reservation) =>
+        isCombinedReservation(reservation) &&
+        hasSameSeats(reservation, targetSeats)
+    );
+
+  const combined12 = findCombinedReservation([1, 2]);
+  const combined23 = findCombinedReservation([2, 3]);
+  const combined123 = findCombinedReservation([1, 2, 3]);
+  const combined56 = findCombinedReservation([5, 6]);
+
+  // 4席予約（2・3番 + 5・6番）
+  const combined2356 = findCombinedReservation([
+    2, 3, 5, 6,
+  ]);
+
+  // 5席予約（1・2・3番 + 5・6番）
+  const combined12356 = findCombinedReservation([
+    1, 2, 3, 5, 6,
+  ]);
+
+  // テーブル席がすべて埋まっていれば満席
+  // （カウンター席は判定に含めない）
+  const isFullyBooked =
+    isTableFullyBooked(reservations);
+
   return (
     <>
-      <h2 className="mb-4 text-2xl font-semibold">
-        テーブル席
-      </h2>
+      <div className="mb-4 flex items-center gap-3">
+        <h2 className="text-2xl font-semibold">
+          テーブル席
+        </h2>
 
-      <div className="space-y-6"></div>
+        {isFullyBooked && (
+          <span className="rounded-full bg-red-600 px-4 py-1 text-lg font-bold text-white">
+            満席
+          </span>
+        )}
+      </div>
 
       <div className="flex gap-4">
         {(() => {
-          const combined123 =
-            reservations.find(
-              (reservation) =>
-                isCombinedReservation(
-                  reservation
-                ) &&
-                hasSameSeats(
-                  reservation,
-                  [1, 2, 3]
-                )
+          // 5席予約：1・2・3番席の3席連結として表示
+          if (combined12356) {
+            return renderCombinedReservation(
+              combined12356,
+              "w-80",
+              [1, 2, 3]
             );
+          }
 
-          const combined12 =
-            reservations.find(
-              (reservation) =>
-                isCombinedReservation(
-                  reservation
-                ) &&
-                hasSameSeats(
-                  reservation,
-                  [1, 2]
-                )
-            );
+          // 4席予約：1番席 + 2・3番席の2席連結として表示
+          if (combined2356) {
+            return (
+              <>
+                {renderSingleSeat(1)}
 
-          const combined23 =
-            reservations.find(
-              (reservation) =>
-                isCombinedReservation(
-                  reservation
-                ) &&
-                hasSameSeats(
-                  reservation,
+                {renderCombinedReservation(
+                  combined2356,
+                  "w-52",
                   [2, 3]
-                )
+                )}
+              </>
             );
+          }
 
           if (combined123) {
             return renderCombinedReservation(
@@ -353,17 +388,17 @@ export default function SeatLayout({
         <div className="h-24 w-24"></div>
 
         {(() => {
-          const combined56 =
-            reservations.find(
-              (reservation) =>
-                isCombinedReservation(
-                  reservation
-                ) &&
-                hasSameSeats(
-                  reservation,
-                  [5, 6]
-                )
+          // 4席・5席予約：5・6番席の2席連結として表示
+          const largeReservation =
+            combined12356 ?? combined2356;
+
+          if (largeReservation) {
+            return renderCombinedReservation(
+              largeReservation,
+              "w-52",
+              [5, 6]
             );
+          }
 
           if (combined56) {
             return renderCombinedReservation(

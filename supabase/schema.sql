@@ -269,13 +269,24 @@ $function$;
 
 -- ============================================================
 -- 9. Two-seat block swap RPC
+--
+-- Only seats of reservations on p_reservation_date are swapped.
 -- ============================================================
+
+-- Remove the old version that did not filter by date.
+drop function if exists public.swap_reservation_seat_blocks(
+  integer,
+  integer,
+  integer,
+  integer
+);
 
 create or replace function public.swap_reservation_seat_blocks(
   p_seat_a1 integer,
   p_seat_a2 integer,
   p_seat_b1 integer,
-  p_seat_b2 integer
+  p_seat_b2 integer,
+  p_reservation_date date
 )
 returns void
 language plpgsql
@@ -291,49 +302,99 @@ begin
   into v_res_a1
   from reservation_seats
   where seat = p_seat_a1
+    and reservation_id in (
+      select id
+      from reservations
+      where reservation_date = p_reservation_date
+    )
   limit 1;
 
   select reservation_id
   into v_res_a2
   from reservation_seats
   where seat = p_seat_a2
+    and reservation_id in (
+      select id
+      from reservations
+      where reservation_date = p_reservation_date
+    )
   limit 1;
 
   select reservation_id
   into v_res_b1
   from reservation_seats
   where seat = p_seat_b1
+    and reservation_id in (
+      select id
+      from reservations
+      where reservation_date = p_reservation_date
+    )
   limit 1;
 
   select reservation_id
   into v_res_b2
   from reservation_seats
   where seat = p_seat_b2
+    and reservation_id in (
+      select id
+      from reservations
+      where reservation_date = p_reservation_date
+    )
   limit 1;
 
   -- 一時的に衝突しない値へ退避
   update reservation_seats
   set seat = -101
-  where seat = p_seat_a1;
+  where seat = p_seat_a1
+    and reservation_id in (
+      select id
+      from reservations
+      where reservation_date = p_reservation_date
+    );
 
   update reservation_seats
   set seat = -102
-  where seat = p_seat_a2;
+  where seat = p_seat_a2
+    and reservation_id in (
+      select id
+      from reservations
+      where reservation_date = p_reservation_date
+    );
 
   update reservation_seats
   set seat = p_seat_a1
-  where seat = p_seat_b1;
+  where seat = p_seat_b1
+    and reservation_id in (
+      select id
+      from reservations
+      where reservation_date = p_reservation_date
+    );
 
   update reservation_seats
   set seat = p_seat_a2
-  where seat = p_seat_b2;
+  where seat = p_seat_b2
+    and reservation_id in (
+      select id
+      from reservations
+      where reservation_date = p_reservation_date
+    );
 
   update reservation_seats
   set seat = p_seat_b1
-  where seat = -101;
+  where seat = -101
+    and reservation_id in (
+      select id
+      from reservations
+      where reservation_date = p_reservation_date
+    );
 
   update reservation_seats
   set seat = p_seat_b2
-  where seat = -102;
+  where seat = -102
+    and reservation_id in (
+      select id
+      from reservations
+      where reservation_date = p_reservation_date
+    );
 end;
 $function$;

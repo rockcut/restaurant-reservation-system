@@ -946,6 +946,7 @@ if (reservation) {
         p_seat_a2: swapBlockA[1],
         p_seat_b1: swapBlockB[0],
         p_seat_b2: swapBlockB[1],
+        p_reservation_date: selectedDate,
       }
     );
 

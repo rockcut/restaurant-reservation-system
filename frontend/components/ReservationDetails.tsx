@@ -12,6 +12,7 @@ type Reservation = {
   note: string | null;
   received_by: string | null;
   created_at: string | null;
+  calendar_written: boolean;
 };
 
 type ReservationDetailsProps = {
@@ -35,6 +36,12 @@ export default function ReservationDetails({
   return (
     <div className="mb-6 rounded-lg border bg-white p-6 shadow">
       <h2 className="mb-4 text-xl font-bold">予約詳細</h2>
+
+      {!reservation.calendar_written && (
+        <p className="mb-4 rounded-lg border border-yellow-400 bg-yellow-50 px-4 py-2 font-semibold text-yellow-800">
+          ⚠ 店内カレンダーに未記入です
+        </p>
+      )}
 
       <p>予約者名：{reservation.name}</p>
       <p>人数：{reservation.people}名</p>
@@ -61,6 +68,12 @@ export default function ReservationDetails({
       <h3 className="mb-2 font-bold">受付情報</h3>
       <p>受付担当者：{reservation.received_by || "未設定"}</p>
       <p>受付日時：{receivedAt}</p>
+      <p>
+        店内カレンダー：
+        {reservation.calendar_written
+          ? "記入済み"
+          : "⚠ 未記入"}
+      </p>
     </div>
   );
 }

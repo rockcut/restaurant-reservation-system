@@ -15,6 +15,7 @@ type ReservationFormProps = {
     phone: string;
     note: string;
     receivedBy: string;
+    calendarWritten: boolean;
   }) => void;
 
   initialData?: {
@@ -27,6 +28,7 @@ type ReservationFormProps = {
     plateMessage?: string;
     phone?: string;
     note?: string;
+    calendarWritten?: boolean;
   };
 };
 
@@ -53,6 +55,11 @@ export default function ReservationForm({
   const [phone, setPhone] = useState(initialData?.phone ?? "");
   const [note, setNote] = useState(initialData?.note ?? "");
   const [receivedBy, setReceivedBy] = useState("");
+
+  // 店内カレンダーに記入済みか（新規予約は未記入から始める）
+  const [calendarWritten, setCalendarWritten] = useState(
+    initialData?.calendarWritten ?? false
+  );
 
   const getOrdinalSuffix = (number: number) => {
     const mod100 = number % 100;
@@ -390,6 +397,29 @@ export default function ReservationForm({
         className="mb-4 w-full rounded-lg border px-4 py-2"
       />
 
+      <label
+        className={`mb-4 flex items-center gap-2 rounded-lg border px-4 py-3 font-semibold ${
+          calendarWritten
+            ? "border-gray-300"
+            : "border-yellow-400 bg-yellow-50"
+        }`}
+      >
+        <input
+          type="checkbox"
+          checked={calendarWritten}
+          onChange={(e) =>
+            setCalendarWritten(e.target.checked)
+          }
+          className="h-5 w-5"
+        />
+        店内カレンダーに記入済み
+        {!calendarWritten && (
+          <span className="text-sm font-normal text-yellow-700">
+            ⚠ 書き忘れに注意
+          </span>
+        )}
+      </label>
+
       <div className="mt-6 flex justify-end gap-4">
         <button
           type="button"
@@ -413,6 +443,7 @@ export default function ReservationForm({
               phone,
               note,
               receivedBy,
+              calendarWritten,
             })
           }
 

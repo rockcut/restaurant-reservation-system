@@ -27,6 +27,7 @@ type Reservation = {
   note: string | null;
   received_by: string | null;
   created_at: string | null;
+  calendar_written: boolean;
 };
 
 type UserRole = "editor" | "viewer";
@@ -215,6 +216,7 @@ export default function Home() {
           phone,
           note,
           reservation_date,
+          calendar_written,
           reservation_seats (
             seat
           )
@@ -251,6 +253,8 @@ export default function Home() {
           note: reservation.note,
           received_by: reservation.received_by ?? null,
           created_at: reservation.created_at ?? null,
+          calendar_written:
+            reservation.calendar_written,
         }));
 
       setTransferReservations(
@@ -345,6 +349,42 @@ export default function Home() {
   // ==========================
   // 別日移動：移動元の席選択
   // ==========================
+
+  // ==========================
+  // 店内カレンダー記入済みにする
+  // ==========================
+
+  const handleMarkCalendarWritten = async () => {
+    if (!canEdit) return;
+    if (!selectedReservation) return;
+
+    const { error } = await supabase
+      .from("reservations")
+      .update({ calendar_written: true })
+      .eq("id", selectedReservation.id);
+
+    if (error) {
+      console.error(
+        "Calendar flag update error:",
+        error.message
+      );
+
+      alert("記入済みにできませんでした");
+
+      return;
+    }
+
+    setReservations((prev) =>
+      prev.map((reservation) =>
+        reservation.id === selectedReservation.id
+          ? {
+              ...reservation,
+              calendar_written: true,
+            }
+          : reservation
+      )
+    );
+  };
 
   const handleTransferSourceSeat = (seat: number) => {
     if (!canEdit) return;
@@ -520,7 +560,24 @@ export default function Home() {
       return;
     }
 
-    alert("予約を別の日付へ移動しました。");
+    // 日付が変わると店内カレンダーの書き直しが必要なので未記入に戻す
+    const { error: calendarError } = await supabase
+      .from("reservations")
+      .update({ calendar_written: false })
+      .eq("id", selectedReservation.id);
+
+    if (calendarError) {
+      console.error(
+        "Calendar flag reset error:",
+        calendarError.message
+      );
+
+      alert(
+        "予約は移動しましたが、店内カレンダーの記入状態を未記入に戻せませんでした。予約を変更から未記入にしてください。"
+      );
+    }
+
+    alert("予約を別の日付へ移動しました。店内カレンダーの書き直しを忘れずに。");
 
     setIsTransferMode(false);
     setTransferSelectedSeats([]);
@@ -1577,6 +1634,17 @@ if (reservation) {
                   >
                     別日に移動
                   </button>
+
+                  {!selectedReservation.calendar_written && (
+                    <button
+                      onClick={
+                        handleMarkCalendarWritten
+                      }
+                      className="rounded-lg border-2 border-yellow-500 bg-yellow-100 px-6 py-3 text-lg text-yellow-900 hover:bg-yellow-200"
+                    >
+                      ⚠ カレンダー記入済みにする
+                    </button>
+                  )}
                 </>
               )}
 
@@ -1645,6 +1713,9 @@ if (reservation) {
                     note:
                       editingReservation.note ??
                       "",
+
+                    calendarWritten:
+                      editingReservation.calendar_written,
                   }
                 : undefined
             }
@@ -1701,6 +1772,9 @@ if (reservation) {
                       note:
                         data.note ||
                         null,
+
+                      calendar_written:
+                        data.calendarWritten,
                     })
 
                     .eq(
@@ -1768,6 +1842,9 @@ if (reservation) {
                             note:
                               data.note ||
                               null,
+
+                            calendar_written:
+                              data.calendarWritten,
                           }
 
                         : reservation
@@ -1874,6 +1951,9 @@ if (reservation) {
 
                   reservation_date:
                     selectedDate,
+
+                  calendar_written:
+                    data.calendarWritten,
                 })
 
                 .select()

@@ -25,7 +25,8 @@ create table public.reservations (
   note text,
   reservation_date date,
   received_by text,
-  created_at timestamp with time zone not null default now()
+  created_at timestamp with time zone not null default now(),
+  calendar_written boolean not null default false
 );
 
 

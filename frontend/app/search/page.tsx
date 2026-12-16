@@ -18,6 +18,7 @@ type Reservation = {
   plate_message: string | null;
   phone: string | null;
   note: string | null;
+  calendar_written: boolean;
 };
 
 // ひらがなをカタカナに変換
@@ -196,6 +197,12 @@ export default function SearchPage() {
               >
                 <div className="text-lg font-bold">
                   {reservation.name}
+
+                  {!reservation.calendar_written && (
+                    <span className="ml-2 rounded-full bg-yellow-400 px-2 py-0.5 text-sm text-black">
+                      ⚠ カレンダー未記入
+                    </span>
+                  )}
                 </div>
 
                 <div className="mt-1 text-sm text-gray-600">
@@ -242,6 +249,12 @@ export default function SearchPage() {
           <h2 className="mb-4 text-2xl font-bold">
             予約詳細
           </h2>
+
+          {!selectedReservation.calendar_written && (
+            <p className="mb-4 rounded-lg border border-yellow-400 bg-yellow-50 px-4 py-2 font-semibold text-yellow-800">
+              ⚠ 店内カレンダーに未記入です
+            </p>
+          )}
 
           <div className="space-y-2">
             <p>
@@ -331,6 +344,15 @@ export default function SearchPage() {
                 備考：
               </span>
               {selectedReservation.note || "なし"}
+            </p>
+
+            <p>
+              <span className="font-semibold">
+                店内カレンダー：
+              </span>
+              {selectedReservation.calendar_written
+                ? "記入済み"
+                : "⚠ 未記入"}
             </p>
           </div>
         </div>

@@ -14,6 +14,7 @@ type Reservation = {
   people: number;
   time: string;
   plate: string | null;
+  calendar_written: boolean;
 };
 
 type SeatLayoutProps = {
@@ -90,6 +91,26 @@ export default function SeatLayout({
     });
   };
 
+  // 店内カレンダー未記入の予約に付ける注意マーク
+  // positionClass: マークの位置（はみ出しを隠すブロックでは内側に置く）
+  const renderCalendarWarning = (
+    reservation: Reservation | undefined,
+    positionClass = "-right-2 -top-2"
+  ) => {
+    if (!reservation || reservation.calendar_written) {
+      return null;
+    }
+
+    return (
+      <span
+        title="店内カレンダー未記入"
+        className={`absolute ${positionClass} flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-yellow-400 text-sm text-black shadow`}
+      >
+        ⚠
+      </span>
+    );
+  };
+
   const isSwapSelected = (seat: number) => {
     return (
       seat === swapSeatA ||
@@ -112,7 +133,7 @@ export default function SeatLayout({
       <div
         key={seat}
         onClick={() => onSelectSeat(seat)}
-        className={`flex h-24 w-24 cursor-pointer flex-col items-center justify-center rounded-lg text-white ${
+        className={`relative flex h-24 w-24 cursor-pointer flex-col items-center justify-center rounded-lg text-white ${
           isSelected
             ? "bg-blue-500"
             : reservation
@@ -124,6 +145,8 @@ export default function SeatLayout({
             : ""
         }`}
       >
+        {renderCalendarWarning(reservation)}
+
         <div className="text-lg font-bold">
           {seat}
         </div>
@@ -184,8 +207,15 @@ export default function SeatLayout({
       return (
         <div
           key={blockKey}
-          className={`flex h-24 ${widthClass} overflow-hidden ${roundedClass}`}
+          className={`relative flex h-24 ${widthClass} overflow-hidden ${roundedClass}`}
         >
+          {renderCalendarWarning(
+            reservation,
+            roundedClass === "rounded-full"
+              ? "right-4 top-1"
+              : "right-1 top-1"
+          )}
+
           {combinedSeats.map(
             (seat, index) => {
               const selected =
@@ -246,7 +276,7 @@ export default function SeatLayout({
           }
         }}
 
-        className={`flex h-24 ${widthClass} cursor-pointer flex-col items-center justify-center ${roundedClass} text-white ${
+        className={`relative flex h-24 ${widthClass} cursor-pointer flex-col items-center justify-center ${roundedClass} text-white ${
           isSelected
             ? "bg-blue-500"
             : "bg-orange-500"
@@ -256,6 +286,8 @@ export default function SeatLayout({
             : ""
         }`}
       >
+        {renderCalendarWarning(reservation)}
+
         <div className="text-lg font-bold">
           {combinedSeats
             .map(getSeatDisplayLabel)
@@ -329,7 +361,7 @@ export default function SeatLayout({
       <div
         key={seat}
         onClick={() => onSelectSeat(seat)}
-        className={`flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-full text-white ${
+        className={`relative flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-full text-white ${
           selected
             ? "bg-blue-500"
             : reservation
@@ -337,6 +369,8 @@ export default function SeatLayout({
               : "bg-green-500"
         }`}
       >
+        {renderCalendarWarning(reservation)}
+
         <div className="text-sm font-bold">
           {getSeatDisplayLabel(seat)}
         </div>

@@ -37,6 +37,8 @@ export type Wine = {
   photo_back: string | null;
   photo_top: string | null;
   note: string | null;
+  // グラスで出せる銘柄
+  by_the_glass: boolean;
   wine_vintages: WineVintage[];
 };
 
@@ -93,6 +95,9 @@ export const getWineTypeColor = (type: WineType) => {
       return "bg-gray-200 text-gray-800";
   }
 };
+
+export const GLASS_BADGE_CLASS =
+  "bg-emerald-600 text-white";
 
 // ==========================
 // 検索用の正規化

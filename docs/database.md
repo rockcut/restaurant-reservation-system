@@ -743,6 +743,7 @@ profiles
 | producer / country / region / grape | 生産者・国・産地・品種 |
 | photo_front / photo_back / photo_top | Storage `wine-photos` 内のパス |
 | note | 説明（お客さま表示にも出る） |
+| by_the_glass | グラス可（銘柄ごと、初期値 false） |
 
 ## wine_vintages
 

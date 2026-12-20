@@ -77,6 +77,9 @@ export default function WineForm({
     initialWine?.grape ?? ""
   );
   const [note, setNote] = useState(initialWine?.note ?? "");
+  const [byTheGlass, setByTheGlass] = useState(
+    initialWine?.by_the_glass ?? false
+  );
 
   const [vintageRows, setVintageRows] = useState<VintageRow[]>(
     () => {
@@ -258,6 +261,7 @@ export default function WineForm({
         region: toNullable(region),
         grape: toNullable(grape),
         note: toNullable(note),
+        by_the_glass: byTheGlass,
         updated_at: new Date().toISOString(),
       };
 
@@ -509,6 +513,31 @@ export default function WineForm({
                 }`}
               >
                 {type}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="block">
+          <span className="text-sm font-semibold">グラス</span>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {(
+              [
+                [true, "グラス可"],
+                [false, "ボトルのみ"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => setByTheGlass(value)}
+                className={`rounded-lg px-4 py-2 ${
+                  byTheGlass === value
+                    ? "bg-blue-600 text-white"
+                    : "bg-gray-200"
+                }`}
+              >
+                {label}
               </button>
             ))}
           </div>

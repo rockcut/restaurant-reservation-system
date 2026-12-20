@@ -10,6 +10,7 @@ import {
   getTotalStock,
   getVintageLabel,
   getWineTypeColor,
+  GLASS_BADGE_CLASS,
   matchesWine,
   sortVintages,
   Wine,
@@ -34,6 +35,8 @@ export default function WinesPage() {
   const [typeFilter, setTypeFilter] = useState<
     WineType | "すべて"
   >("すべて");
+  // グラス可の銘柄だけ表示
+  const [glassOnly, setGlassOnly] = useState(false);
 
   // お客さま表示（在庫・スタッフ用メモを隠す）。端末ごとに覚えておく
   const [isCustomerMode, setIsCustomerMode] = useState(
@@ -202,6 +205,7 @@ export default function WinesPage() {
     (wine) =>
       (typeFilter === "すべて" ||
         wine.wine_type === typeFilter) &&
+      (!glassOnly || wine.by_the_glass) &&
       matchesWine(wine, keyword)
   );
 
@@ -317,6 +321,18 @@ export default function WinesPage() {
                 </button>
               )
             )}
+
+            <button
+              type="button"
+              onClick={() => setGlassOnly(!glassOnly)}
+              className={`rounded-full px-4 py-2 ${
+                glassOnly
+                  ? GLASS_BADGE_CLASS
+                  : "bg-white shadow"
+              }`}
+            >
+              🥂 グラス可
+            </button>
           </div>
 
           {isLoading ? (
@@ -371,6 +387,14 @@ export default function WinesPage() {
                       >
                         {wine.wine_type}
                       </span>
+
+                      {wine.by_the_glass && (
+                        <span
+                          className={`ml-1 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${GLASS_BADGE_CLASS}`}
+                        >
+                          🥂 グラス可
+                        </span>
+                      )}
 
                       <div className="mt-1 text-lg leading-tight font-bold">
                         {wine.name_kana}

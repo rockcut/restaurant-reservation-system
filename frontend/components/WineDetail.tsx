@@ -6,6 +6,7 @@ import {
   getTotalStock,
   getVintageLabel,
   getWineTypeColor,
+  GLASS_BADGE_CLASS,
   PHOTO_LABELS,
   PhotoKind,
   sortVintages,
@@ -146,6 +147,14 @@ export default function WineDetail({
           >
             {wine.wine_type}
           </span>
+
+          {wine.by_the_glass && (
+            <span
+              className={`ml-2 inline-block rounded-full px-3 py-1 text-sm font-semibold ${GLASS_BADGE_CLASS}`}
+            >
+              🥂 グラス可
+            </span>
+          )}
 
           <h2 className="mt-2 text-3xl font-bold">
             {wine.name_kana}

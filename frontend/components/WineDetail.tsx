@@ -14,7 +14,7 @@ import {
 
 type WineDetailProps = {
   wine: Wine;
-  // お客さま表示（在庫・価格・スタッフ用メモを隠す）
+  // お客さま表示（在庫・スタッフ用メモを隠す）
   isCustomerMode: boolean;
   canEdit: boolean;
   onBack: () => void;
@@ -220,6 +220,11 @@ export default function WineDetail({
                   className="rounded-lg bg-gray-100 px-4 py-2 text-xl"
                 >
                   {getVintageLabel(item.vintage)}
+                  {item.price !== null && (
+                    <span className="ml-2 text-lg text-gray-700">
+                      ¥{item.price.toLocaleString()}
+                    </span>
+                  )}
                 </span>
               ))}
             </div>

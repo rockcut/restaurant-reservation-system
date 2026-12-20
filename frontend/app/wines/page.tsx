@@ -35,7 +35,7 @@ export default function WinesPage() {
     WineType | "すべて"
   >("すべて");
 
-  // お客さま表示（在庫・価格を隠す）。端末ごとに覚えておく
+  // お客さま表示（在庫・スタッフ用メモを隠す）。端末ごとに覚えておく
   const [isCustomerMode, setIsCustomerMode] = useState(
     () =>
       typeof window !== "undefined" &&
@@ -231,7 +231,7 @@ export default function WinesPage() {
             }`}
           >
             {isCustomerMode
-              ? "お客さま表示中（在庫・価格を隠す）"
+              ? "お客さま表示中"
               : "お客さま表示にする"}
           </button>
 

@@ -731,6 +731,45 @@ profiles
 
 ---
 
+# 19.5 ワイン図鑑（wines / wine_vintages）
+
+## wines
+
+| カラム | 内容 |
+|---|---|
+| name_kana | カタカナ名（必須） |
+| name_fr | フランス語表記 |
+| wine_type | 赤 / 白 / ロゼ / 泡 / その他 |
+| producer / country / region / grape | 生産者・国・産地・品種 |
+| photo_front / photo_back / photo_top | Storage `wine-photos` 内のパス |
+| note | 説明（お客さま表示にも出る） |
+
+## wine_vintages
+
+| カラム | 内容 |
+|---|---|
+| wine_id | wines.id（削除時に一緒に削除） |
+| vintage | 年度。null はノンヴィンテージ（NV） |
+| stock | 在庫本数（0以上） |
+| price | 価格（円） |
+| note | スタッフ用メモ |
+
+同じワインに同じ年度は1行だけ（NVも1行）。
+
+## RLS
+
+reservations と同じく、ログインユーザーは閲覧可、Editorのみ追加・更新・削除可。
+
+## adjust_wine_stock(p_vintage_id, p_delta)
+
+在庫の「−」「＋」用RPC。1回のUPDATEで加算するため、2台で同時に押しても数がずれない。0未満にはならない。`SECURITY INVOKER` のためViewerは更新できない。
+
+## Storage：wine-photos
+
+公開バケット（画像URLで閲覧可）。アップロード・削除はEditorのみ。写真は `ワインID/種類-時刻.jpg` で保存し、差し替え時は古い写真を削除する。
+
+---
+
 # 20. 設計上の重要事項
 
 今後このデータベースを変更する場合、以下を特に注意する。

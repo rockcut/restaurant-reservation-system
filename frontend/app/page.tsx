@@ -1182,6 +1182,16 @@ if (reservation) {
           <button
             type="button"
             onClick={() =>
+              router.push("/wines")
+            }
+            className="rounded-lg bg-red-800 px-4 py-2 text-white hover:bg-red-900"
+          >
+            ワイン
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
               router.push("/change-password")
             }
             className="rounded-lg bg-gray-600 px-4 py-2 text-white hover:bg-gray-700"
